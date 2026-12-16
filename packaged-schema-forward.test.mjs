@@ -195,3 +195,56 @@ test('packaged schema-forward runtime refuses a transition ledger differing from
   await assert.rejects(runtime.execute(), /Schema-forward ledger differs from protected production ledger pin/);
   assert.equal(f.reads.length, 3); assert.deepEqual(runtime.calls, []);
 });
+
+// Synthetic policy-contract tests only. No private schema or migration contents.
+const scopedReview = await import(pathToFileURL(resolve(gateDir, 'school-festival-sql.mjs')).href);
+function recoveryFixture() {
+  const { bundle } = setup();
+  const { releaseSha, baselineSha, baselineDeploymentId, projectId, teamId,
+    environment, schemaTransitionSha256, manifestSha256 } = bundle;
+  const record = {
+    version: 1, releaseSha, baselineSha, baselineDeploymentId, projectId, teamId,
+    environment, schemaTransitionSha256, manifestSha256,
+    verifiedAt: new Date(now - 60000).toISOString(),
+    expiresAt: new Date(now + 120000).toISOString(),
+    proofs: { restoreSha256:h('1'), rollbackBuildSha256:h('2'), accountCleanupSha256:h('3'),
+      preservedDataSha256:h('4'), writerIsolationSha256:h('5'), paymentsDisabledSha256:h('6') },
+  };
+  return {record, bundle};
+}
+test('scoped evidence shape binds each independent record to one request target', () => {
+  const {record, bundle} = recoveryFixture();
+  assert.doesNotThrow(()=>scopedReview.requireRecovery(record,bundle,now));
+  for (const key of Object.keys(record)) {
+    const partial = {...record}; delete partial[key];
+    assert.throws(()=>scopedReview.requireRecovery(partial,bundle,now));
+  }
+  for (const key of Object.keys(record.proofs)) {
+    const partial = structuredClone(record); delete partial.proofs[key];
+    assert.throws(()=>scopedReview.requireRecovery(partial,bundle,now));
+  }
+});
+for (const [label, change] of [
+  ['release', r=>{r.releaseSha='c'.repeat(40)}],
+  ['baseline', r=>{r.baselineDeploymentId='dpl_other'}],
+  ['team', r=>{r.teamId='team_other'}],
+  ['project', r=>{r.projectId='prj_other'}],
+  ['transition', r=>{r.schemaTransitionSha256=h('b')}],
+  ['manifest', r=>{r.manifestSha256=h('b')}],
+  ['blank proof', r=>{r.proofs.restoreSha256=h('0')}],
+  ['reused proof', r=>{r.proofs.restoreSha256=r.proofs.accountCleanupSha256}],
+  ['unsupported field', r=>{r.approved=true}],
+  ['invalid timestamp', r=>{r.verifiedAt='invalid'}],
+  ['later verification', r=>{r.verifiedAt=new Date(now+1).toISOString()}],
+  ['unbounded window', r=>{r.expiresAt=new Date(now+86400000).toISOString()}],
+  ['premature expiry', r=>{r.expiresAt=new Date(now+1).toISOString()}],
+]) test('scoped evidence rejects changed '+label,()=>{
+  const {record, bundle}=recoveryFixture();
+  change(record);assert.throws(()=>scopedReview.requireRecovery(record,bundle,now));
+});
+test('scoped SQL refuses unrelated files, incomplete and expanded batches',()=>{
+  const fake = {name:'fixture',sha256:h('1'),sql:'CREATE TABLE "Fixture" ("id" TEXT);'};
+  assert.equal(scopedReview.includesReviewedMigration([fake]),false);
+  for(const size of [0,1,14,15,16])
+    assert.throws(()=>scopedReview.reviewSql(Array(size).fill(fake),[]));
+});

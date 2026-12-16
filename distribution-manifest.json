@@ -48,8 +48,8 @@
     },
     {
       "path": "gate/control-runtime.mjs",
-      "sha256": "85d1991c09310c9c33cd7fa62425404b2c5b25fd953c4ee4704182f2fb5455cc",
-      "bytes": 313470
+      "sha256": "7aa401fceedad084a8463cd5b7d47311c79a42bd1d1760c86368db9bbc0fb540",
+      "bytes": 314508
     },
     {
       "path": "gate/github-approval.mjs",
@@ -143,8 +143,13 @@
     },
     {
       "path": "packaged-schema-forward.test.mjs",
-      "sha256": "e9591c27a59753527e92f4be77a33d7176d68756cd640641c432c575c8b2963e",
-      "bytes": 13777
+      "sha256": "1fb9db6653c13a71c3f87b94d0bf99cd49d18cfbf63db933bab69b0b93deef1a",
+      "bytes": 16569
+    },
+    {
+      "path": "gate/school-festival-sql.mjs",
+      "sha256": "70b80094a5b7b18937f429ee8e59d62335d8fc7ee496c3771f6e2abdf61e53ac",
+      "bytes": 36077
     }
   ]
 }

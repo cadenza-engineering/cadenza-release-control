@@ -1,3 +1,4 @@
+import {includesReviewedMigration, reviewSql, requireExactTransition, requireExactInventory, requireRecovery} from './school-festival-sql.mjs';
 import { createRequire } from "node:module"; const require = createRequire(import.meta.url);
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -5549,7 +5550,7 @@ function createGithubMigrationReader({ repository, readJson }) {
         sqlByName.set(name, sql);
       }
     }));
-    return { releaseSha, entries: result, sqlByName };
+    return { releaseSha, treeSha: tree.sha, entries: result, sqlByName };
   };
 }
 
@@ -6491,14 +6492,20 @@ function inventory(result, sha, label) {
   requireThat10(result?.releaseSha === sha && Array.isArray(result.entries) && result.sqlByName instanceof Map, `Exact verified migration inventory required for the ${label}`);
   return new Map(result.entries.map((entry) => [entry.name, entry.sha256]));
 }
-function createSchemaForwardObserver({ github, database, schema, vercel, readCandidateSchemas, readCandidateMigrations, schemaTransition, now = Date.now }) {
+function createSchemaForwardObserver({ github, database, schema, vercel, readCandidateSchemas, readCandidateMigrations, schemaTransition, protectedRecovery, now = Date.now }) {
   const { transition, transitionSha256 } = readSchemaTransition(schemaTransition);
+  const scoped = includesReviewedMigration(transition.migrations);
+  const recovery = scoped ? structuredClone(protectedRecovery) : undefined;
   return {
     async collect(bundle) {
       requireThat10(bundle.mode === SCHEMA_FORWARD_MODE, "Schema-forward mode required");
       requireThat10(bundle.schemaTransitionSha256 === transitionSha256, "Bundle is not bound to the reviewed schema transition");
       requireThat10(bundle.ledgerSha256 === transition.ledger.ledgerSha256, "Bundle ledger differs from the transition pin");
       const observedAt = now();
+      if (scoped) {
+        requireRecovery(recovery, bundle, observedAt);
+        requireExactTransition(transition, bundle, runtimePrivilegeManifestSha256(transition.runtimeManifest));
+      }
       const [candidateMigrations, baselineMigrations] = await Promise.all([readCandidateMigrations(bundle.releaseSha), readCandidateMigrations(bundle.baselineSha)]);
       const [ci, ledger, shape, before, rollbackSchemas] = await Promise.all([
         github(bundle),
@@ -6511,14 +6518,21 @@ function createSchemaForwardObserver({ github, database, schema, vercel, readCan
       requireThat10(ledger.ledgerSha256 === bundle.ledgerSha256 && ledger.manifestSha256 === bundle.manifestSha256 && ledger.pendingMigrations === 0 && ledger.failedMigrations === 0 && ledger.runtimePermissionsValid === true, "Post-transition database proof required");
       requireThat10(shape.releaseSha === bundle.releaseSha && shape.schemaMatches === true && shape.schemaSha256 === transition.to.schemaSha256 && shape.confidentialSchemaSha256 === transition.to.confidentialSchemaSha256, "Candidate schema is not the reviewed transition target");
       requireThat10(rollbackSchemas.releaseSha === bundle.baselineSha && rollbackSchemas.schemaSha256 === transition.from.schemaSha256 && rollbackSchemas.confidentialSchemaSha256 === transition.from.confidentialSchemaSha256, "Rollback baseline is not the reviewed transition source");
+      if (scoped) requireExactInventory(baselineMigrations, candidateMigrations, bundle);
       const after = inventory(candidateMigrations, bundle.releaseSha, "candidate");
       const prior = inventory(baselineMigrations, bundle.baselineSha, "baseline");
       for (const [name, sum] of prior) requireThat10(after.get(name) === sum, "A baseline migration was removed or changed");
       const difference = [...after].filter(([name]) => !prior.has(name)).map(([name, sum]) => [name, sum]).sort(([a], [b]) => byCodeUnit(a, b));
       requireThat10(canonicalJson(difference) === canonicalJson(transition.migrations.map((entry) => [entry.name, entry.sha256])), "Baseline and candidate differ by other than the reviewed migrations");
-      const evidence = additiveClassifierEvidence(transition.migrations.map((entry) => ({ ...entry, sql: candidateMigrations.sqlByName.get(entry.name) })), transition.widenings);
+      const sources = transition.migrations.map((entry) => ({ ...entry, sql: candidateMigrations.sqlByName.get(entry.name) }));
+      // No fallback for partial, expanded, reordered or modified scoped batches.
+      const evidence = scoped
+        ? digest(canonicalJson({classification: ADDITIVE_CLASSIFICATION, widenings: transition.widenings,
+            migrations: reviewSql(sources, transition.widenings)}))
+        : additiveClassifierEvidence(sources, transition.widenings);
       requireThat10(evidence === transition.classifierEvidenceSha256, "Gate-side additive classification differs from the reviewed evidence");
       const afterBaseline = await vercel.baseline(bundle);
+      if (scoped) requireRecovery(recovery, bundle, now());
       for (const value of [before, afterBaseline]) {
         requireThat10(value.baselineDeploymentId === bundle.baselineDeploymentId && value.baselineSha === bundle.baselineSha && value.projectId === bundle.projectId && value.teamId === bundle.teamId && value.environment === "production" && value.health === "healthy", "Healthy exact rollback deployment required");
       }
@@ -7104,6 +7118,7 @@ function createControlReleaseRuntime({
         readCandidateSchemas,
         readCandidateMigrations,
         schemaTransition: productionPolicy.schemaTransition,
+        protectedRecovery: productionPolicy.transitionRecovery,
         now
       });
     }
