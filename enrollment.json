@@ -30,12 +30,13 @@
     "policyVersion": "automated-v1",
     "workflowSha256": "65268b6ebd4ea2301c29eac043a98376212b73d8e7ed3f146141099a759ab63c",
     "requiredChecks": [
-      "Lint \u00b7 Typecheck \u00b7 Unit tests",
+      "Lint · Typecheck · Unit tests",
       "Migration drift (strict known-baseline classifier)",
-      "Production build \u00b7 e2e smoke (isolated DB)"
-    ]
+      "Production build · e2e smoke (isolated DB)"
+    ],
+    "allowSchemaForward": true
   },
-  "productionPolicySha256": "b2ec4b497b2f77273b13b51ff0546bac866f44ab6d6c1c7af1ec2908d9fd5bf6",
+  "productionPolicySha256": "e7cdf58c6a3652e17b82974b27e10cde82db0bc848aae621a603a00e7c9db9f7",
   "ledgerPolicy": {
     "hostname": "ep-solitary-river-au47quiq.c-10.us-east-1.aws.neon.tech",
     "database": "release_control",

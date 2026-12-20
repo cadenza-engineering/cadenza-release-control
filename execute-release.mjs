@@ -85,6 +85,18 @@ try {
   }
 } catch (error) {
   const safeReasons = new Set([
+    'Artist transition differs from review',
+    'Read-only provider evidence unavailable',
+    'Production schema catalog differs from proven pairing',
+    'Candidate schema differs from proven migration-free pairing',
+    'Production database identity differs from reviewed policy',
+    'Source migration manifest mismatch',
+    'Incomplete migration directory inventory',
+    'Gate-side additive classification differs from the reviewed evidence',
+    'Release migration digests differ from reviewed state',
+    'Fresh database health required',
+    'Observer policy digest differs from enrollment',
+    'Transition review: recovery evidence expired or out of scope',
     'Prebuilt upload failed or outcome is uncertain; inspect provider, do not retry approval',
     'Provider attestation verification failed',
     'Technical collection exceeded freshness window',
