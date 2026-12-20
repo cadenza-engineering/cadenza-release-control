@@ -248,3 +248,18 @@ test('scoped SQL refuses unrelated files, incomplete and expanded batches',()=>{
   for(const size of [0,1,14,15,16])
     assert.throws(()=>scopedReview.reviewSql(Array(size).fill(fake),[]));
 });
+
+test('artist inventory is indivisible and cannot fall back to generic classification', () => {
+  const entry = {name:'synthetic',
+    sha256:'ac0a878754bba32f90fe43984c7230eee1af56debcadafe6e9970e82c1baae1c'};
+  assert.equal(scopedReview.includesReviewedMigration([entry]), true);
+  for (const changed of [entry, {...entry, name:'other'}]) {
+    assert.equal(scopedReview.includesReviewedMigration([changed]), true);
+    assert.throws(() => scopedReview.checkInventory([changed], []));
+  }
+  assert.throws(() => scopedReview.checkInventory([entry,entry], []));
+  assert.throws(() => scopedReview.checkInventory([entry], [{}]));
+  assert.throws(() => scopedReview.reviewSql([{...entry,sql:'SELECT 1;'}], []));
+  assert.throws(() => scopedReview.requireExactTransition({migrations:[entry],widenings:[]}, setup().bundle, h('1')));
+  assert.throws(() => scopedReview.requireExactInventory({entries:[]}, {entries:[entry]}, setup().bundle));
+});

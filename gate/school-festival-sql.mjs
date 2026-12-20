@@ -1,4 +1,5 @@
 // One ordered transition only. Keep application SQL and customer records out of this module.
+import { touchesArtist, checkArtist, reviewArtist, verifyArtistTransition, verifyArtistInventory } from './artist-transition.mjs';
 import {createHash} from 'node:crypto';
 const hash = value => createHash('sha256').update(value).digest('hex');
 const must = (test, reason) => { if (!test) throw Error('Transition review: ' + reason); };
@@ -108,9 +109,10 @@ function inspect(statement, state, position) {
 }
 
 export function includesReviewedMigration(migrations) {
-  return migrations.some(m=>files.some(f=>f.nameHash===hash(m.name)||f.digest===m.sha256));
+  return touchesArtist(migrations) || migrations.some(m=>files.some(f=>f.nameHash===hash(m.name)||f.digest===m.sha256));
 }
 export function checkInventory(migrations, widenings) {
+  if (Array.isArray(migrations) && touchesArtist(migrations)) return checkArtist(migrations, widenings);
   must(Array.isArray(widenings) && widenings.length===0,'widenings');
   must(Array.isArray(migrations) && migrations.length===files.length,'inventory size');
   for(let i=0;i<files.length;i++){
@@ -119,6 +121,7 @@ export function checkInventory(migrations, widenings) {
   }
 }
 export function reviewSql(migrations, widenings) {
+  if (touchesArtist(migrations)) return reviewArtist(migrations, widenings);
   checkInventory(migrations,widenings);
   const state=batchState(), rows=[];
   let position=0;
@@ -187,6 +190,7 @@ export function requireRecovery(record, bundle, now) {
     until-verified<=86400000 && expires-issued<=900000,'recovery evidence expired or out of scope');
 }
 export function requireExactTransition(transition, bundle, runtimeDigest) {
+  if (touchesArtist(transition.migrations)) return verifyArtistTransition(transition, bundle, runtimeDigest);
   checkInventory(transition.migrations,transition.widenings);
   must(hash(bundle.baselineSha)===pin.baseline &&
     bundle.manifestSha256===pin.manifest && transition.classifierEvidenceSha256===pin.evidence,
@@ -205,6 +209,7 @@ export function requireExactTransition(transition, bundle, runtimeDigest) {
     runtimeDigest===pin.runtime,'unexpected ledger or permissions');
 }
 export function requireExactInventory(previous,candidate,bundle) {
+  if (touchesArtist(candidate.entries)) return verifyArtistInventory(previous, candidate, bundle);
   const fingerprint=rows=>hash(JSON.stringify(rows.map(e=>[e.name,e.sha256])));
   must(candidate.treeSha && hash(candidate.treeSha)===pin.tree &&
     candidate.entries.length===229 && previous.entries.length===214 &&

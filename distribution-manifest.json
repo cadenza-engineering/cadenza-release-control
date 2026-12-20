@@ -8,13 +8,13 @@
     },
     {
       "path": "enrollment.json",
-      "sha256": "0467fda2f034d3a9d46fe766e2eb0e0465408d893a077b589e6be6e30b1b5a9b",
-      "bytes": 2229
+      "sha256": "283989ba7ca15b9ea528772f91e11c7bdbc29a547c0928408a87042f0f1053d6",
+      "bytes": 2249
     },
     {
       "path": "execute-release.mjs",
-      "sha256": "b04cd59659be22f254c094f43879bcacf6a44c34cc74b2dbda1d790784bea40f",
-      "bytes": 8016
+      "sha256": "65d2af08ad1e68fd18dc37e55be25a0e6bf12a90d777e1983bf0ca895d38ec7d",
+      "bytes": 8687
     },
     {
       "path": "prepare-attestation.mjs",
@@ -143,13 +143,18 @@
     },
     {
       "path": "packaged-schema-forward.test.mjs",
-      "sha256": "1fb9db6653c13a71c3f87b94d0bf99cd49d18cfbf63db933bab69b0b93deef1a",
-      "bytes": 16569
+      "sha256": "505d164440678c2bc2fa6fa003407af44017093f4f37fc872d96242a33c6ec09",
+      "bytes": 17510
     },
     {
       "path": "gate/school-festival-sql.mjs",
-      "sha256": "70b80094a5b7b18937f429ee8e59d62335d8fc7ee496c3771f6e2abdf61e53ac",
-      "bytes": 36077
+      "sha256": "e60efd2de528a7f844db4d5c4871eea2168c051b7d0cc8150c2a4032f8c701f0",
+      "bytes": 36628
+    },
+    {
+      "path": "gate/artist-transition.mjs",
+      "bytes": 4023,
+      "sha256": "7c45abebd52bf5b35afe64883ffd52db6b002fde86eedc233944328fc2ed1c5f"
     }
   ]
 }
