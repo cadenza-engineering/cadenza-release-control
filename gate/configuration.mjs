@@ -18,7 +18,7 @@ var digest = (value) => createHash("sha256").update(value).digest("hex");
 // infrastructure/release-custody/owner-gate/configuration.mjs
 function readObserverPolicy(encoded, expectedSha256) {
   if (typeof encoded !== "string" || encoded.length > 65536 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) throw Error("Invalid observer policy encoding");
-  const raw = gunzipSync(Buffer.from(encoded, "base64"), { maxOutputLength: 262144 }).toString("utf8");
+  const raw = gunzipSync(Buffer.from(encoded, "base64"), { maxOutputLength: 524288 }).toString("utf8");
   if (digest(raw) !== expectedSha256) throw Error("Observer policy digest differs from enrollment");
   return JSON.parse(raw);
 }

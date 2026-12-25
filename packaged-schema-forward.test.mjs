@@ -263,3 +263,139 @@ test('artist inventory is indivisible and cannot fall back to generic classifica
   assert.throws(() => scopedReview.requireExactTransition({migrations:[entry],widenings:[]}, setup().bundle, h('1')));
   assert.throws(() => scopedReview.requireExactInventory({entries:[]}, {entries:[entry]}, setup().bundle));
 });
+
+test('forecast migration requires all 29 reviewed files in order and bound evidence', () => {
+  const rows = [
+    {
+      "name": "20261219230000_cadenza_network",
+      "sha256": "40d38ba69ed2bbd8a47e2815022a7fd9c27a2381c2c685be2a4938d4822eac80"
+    },
+    {
+      "name": "20261220120000_forecast_rounds",
+      "sha256": "050336397c9955a366dc7e1810ad4047edad4101dc244936ae185cad9b97e46f"
+    },
+    {
+      "name": "20261220183000_forum_reviews_and_library",
+      "sha256": "79d4d1e232a2c40dd03a97c005eecd88fbabe1cccea15777c6b109c8981ac609"
+    },
+    {
+      "name": "20261220203000_forum_outcome_evidence",
+      "sha256": "46ceea548007dc7d916275701f9cc3a8f23ab102dee0b8200a29dcb2c33ec513"
+    },
+    {
+      "name": "20261220230000_forecast_email_time_zone",
+      "sha256": "5536846922af1e56e43dc704d689bdf8ad7dde7f3c0bd0e68276eaf4ba994070"
+    },
+    {
+      "name": "20261220233000_forecast_audience_vote",
+      "sha256": "629312c96f6364c1f3de4cd7aec5481d64b50eaa1d2bcb5fbddd213228084ed9"
+    },
+    {
+      "name": "20261221011500_audition_booking_link",
+      "sha256": "9f7bc2c3b2128f94a637a4a897ad893d4c731ed38362f5bb7f8b154be2bfe933"
+    },
+    {
+      "name": "20261221020500_release_withdrawn_audition_booking",
+      "sha256": "efba91df348c87888fbee4642857fd9f79b435ae97dd8017de1247ca1a6cb864"
+    },
+    {
+      "name": "20261222090000_cadenza_network_additions",
+      "sha256": "086d84a16a71cd1e8e3a723a24d1493a28c9ca292311bbcff817cf2d8bea274b"
+    },
+    {
+      "name": "20261222150000_forecasts_completion",
+      "sha256": "b4611f466b908f5520d27082ae4cc7fb2e0716ea7722cf72466ae88f8df1b25f"
+    },
+    {
+      "name": "20261222180000_forecasts_plan",
+      "sha256": "2b5ff7e34ece2a3ec77dae55a292f9ba3b71a839671ab59e30e800c77982e648"
+    },
+    {
+      "name": "20261223100000_cadenza_network_completion",
+      "sha256": "63eeef0a79d65dbca1059f435e593f1239ef8006858f423b23dadbdeb0eea244"
+    },
+    {
+      "name": "20261223110000_cadenza_network_schools",
+      "sha256": "cb9be68d01d8024639a5fc355752642fea4958f81db1fdda1662287adb4868bf"
+    },
+    {
+      "name": "20261223130000_cadenza_network_notices",
+      "sha256": "5f204f64cd4e6eaa71ff1e928dcc137fa78c1cb0ef84e0b3ec38477a1f188db5"
+    },
+    {
+      "name": "20261223140000_cadenza_network_circles",
+      "sha256": "be255aadced75ada3ecd7e7dbeb0cd88a6e4e38e6fc14cc6117b01068567332b"
+    },
+    {
+      "name": "20261223150000_cadenza_network_credits",
+      "sha256": "8be954854eb159a50e232fee3f09f56c38249bd065a8de6f16e20684238de683"
+    },
+    {
+      "name": "20261223160000_audition_slot_venue_timezone",
+      "sha256": "b41eb4e4ee063073b0fd3fc6f7d851941fd1664665c15d74757c4374e7a149b5"
+    },
+    {
+      "name": "20261223170000_cadenza_network_reach",
+      "sha256": "d57e5fb73979bab4450d06c75d3aef4c3d928bf8dafed6bcc2cc50f066058268"
+    },
+    {
+      "name": "20261223180000_cadenza_network_streams",
+      "sha256": "4a51dc7c932817c8e500d856aad7e43ebcba0a25bd06dd247d230ba838ac0f0f"
+    },
+    {
+      "name": "20261223190000_cadenza_network_market",
+      "sha256": "664a98659d0da6f73136cb0ddf278f3ca2885052f9f31103874d5d03419698f2"
+    },
+    {
+      "name": "20261223200000_cadenza_network_school_access",
+      "sha256": "57bb0fe9ee973bd0b973fa5081f0dd1790c3f80e82227aba7e23c24ad8eafbee"
+    },
+    {
+      "name": "20261223210000_cadenza_network_video_calls",
+      "sha256": "b5be6a1ff294d56a812ee916c66dd1113e6f68ac161fad09e41121d7a6e95355"
+    },
+    {
+      "name": "20261223220000_forecasts_count_question",
+      "sha256": "95e760486e9f3249582333201a0e370afa5367d2af99fc13ebf000de851c587a"
+    },
+    {
+      "name": "20261223221000_forecasts_comparison",
+      "sha256": "3aaa632290ac6ab47d6324690ed15ffca26bf607539b28b8f2672a6965c2e8fe"
+    },
+    {
+      "name": "20261223230000_cadenza_network_memorial",
+      "sha256": "6f4476a6e5bbf8fe0c6c22658be97bb257161da6645d382131f62536e2ffc985"
+    },
+    {
+      "name": "20261223240000_cadenza_network_tickets",
+      "sha256": "4370ae34645bfec97ce42984c7378258a8a1fdbe0aa930856d3f0bdc4a61f5d0"
+    },
+    {
+      "name": "20261223250000_cadenza_network_booking_reason",
+      "sha256": "92306a652544b28c8daf2116d5e0459b28abac524efd6ec11889edfe59d3a984"
+    },
+    {
+      "name": "20261223260000_interview_slot_venue_timezone",
+      "sha256": "bebc734a9b499618d674ee265c07840695ecbb0ff6258d9650f38ce171c8ad73"
+    },
+    {
+      "name": "20261223270000_festival_ensemble_payees",
+      "sha256": "371acebbb06278b00ffd5f7c37b30432200779cda7c48c79272a2b3beee2eb62"
+    }
+  ];
+  scopedReview.checkInventory(rows, []);
+  for (const [i, entry] of rows.entries()) {
+    for (const changed of [{...entry, name:'other'}, {...entry, sha256:h('0')}]) {
+      assert.equal(scopedReview.includesReviewedMigration([changed]), true);
+      assert.throws(() => scopedReview.checkInventory(rows.map((v,j)=>i===j?changed:v), []), /Forecast transition/);
+    }
+    assert.throws(() => scopedReview.checkInventory(rows.filter((v,j)=>i!==j), []), /Forecast transition/);
+  }
+  for (const bad of [[...rows].reverse(), [...rows, rows[0]], [rows[1]]]) {
+    assert.throws(() => scopedReview.checkInventory(bad, []), /Forecast transition/);
+  }
+  assert.throws(() => scopedReview.checkInventory(rows, [{}]), /Forecast transition/);
+  assert.throws(() => scopedReview.reviewSql(rows.map(v=>({...v,sql:'SELECT 1;'})), []), /Forecast transition/);
+  assert.throws(() => scopedReview.requireExactTransition({migrations:rows, widenings:[]}, setup().bundle, h('1')), /Forecast transition/);
+  assert.throws(() => scopedReview.requireExactInventory({entries:[]}, {entries:rows}, setup().bundle), /Forecast transition/);
+});
